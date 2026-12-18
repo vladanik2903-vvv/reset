@@ -28,6 +28,22 @@ button{transition:transform .15s,background .25s,box-shadow .25s}button:active{t
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}@keyframes pop{40%{transform:scale(1.18)}}@keyframes drift{50%{background-position:100% 100%}}
 @keyframes bloom{0%{box-shadow:0 0 30px var(--glow)}40%{box-shadow:0 0 90px var(--glow),0 0 40px color-mix(in srgb,var(--blue) 50%,transparent)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root{--a1:var(--rose);--a2:var(--blue);--a3:var(--burg);--r:26px;--glow:color-mix(in srgb,var(--a1) 50%,transparent)}
+html[data-p=rose]{--deep:color-mix(in srgb,var(--rose) 50%,var(--burg));--a1:var(--rose);--a2:var(--taupe);--a3:var(--burg)}
+html[data-p=blue]{--deep:color-mix(in srgb,var(--blue) 28%,var(--esp));--a1:var(--blue);--a2:var(--rose);--a3:var(--taupe)}
+html[data-p=taupe]{--deep:color-mix(in srgb,var(--taupe) 55%,var(--esp));--a1:var(--taupe);--a2:var(--rose);--a3:var(--blue)}
+html[data-p=esp]{--deep:var(--esp);--a1:var(--taupe);--a2:var(--blue);--a3:var(--rose)}
+html[data-p=dusk]{--deep:color-mix(in srgb,var(--blue) 40%,var(--burg));--a1:var(--blue);--a2:var(--rose);--a3:var(--burg)}
+.dark[data-p]{--deep:var(--a1)}.dark[data-p=burg],.dark:not([data-p]){--deep:var(--rose)}
+body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(40% 35% at 25% 20%,color-mix(in srgb,var(--a1) 60%,transparent),transparent 70%),radial-gradient(38% 40% at 80% 38%,color-mix(in srgb,var(--a2) 60%,transparent),transparent 70%),radial-gradient(45% 40% at 45% 92%,color-mix(in srgb,var(--a3) 26%,transparent),transparent 70%);animation:aurora 22s ease-in-out infinite alternate;will-change:transform}
+.dark body::before{opacity:.5}@keyframes aurora{to{transform:translate3d(7%,5%,0) rotate(16deg) scale(1.15)}}
+.card{padding:20px;background:color-mix(in srgb,var(--card) 70%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid color-mix(in srgb,#fff 45%,transparent)}
+.dark .card{border-color:color-mix(in srgb,#fff 10%,transparent)}
+nav{background:color-mix(in srgb,var(--card) 72%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}nav .sel{background:color-mix(in srgb,var(--deep) 13%,transparent);border-radius:16px}
+.arch{position:relative;overflow:hidden}.arch::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,color-mix(in srgb,#fff 50%,transparent) 50%,transparent 65%);transform:translateX(-130%);animation:sheen 9s ease-in-out infinite}
+@keyframes sheen{55%,100%{transform:translateX(130%)}}#ring{filter:drop-shadow(0 0 5px var(--glow))}
+.brand{letter-spacing:.45em;font-size:11px;color:var(--mute);text-align:center;margin:6px 0 14px}h1{font-size:34px;line-height:1.15}h2{font-size:22px}
+.sw{width:48px;height:48px;border-radius:50%;padding:0;border:3px solid transparent}.sw.s{border-color:var(--ink)}.sws{display:flex;flex-wrap:wrap;gap:14px}.sws div{text-align:center}
 </style></head><body><main id="v">Loading…</main><nav id="n"></nav><dialog id="d"></dialog>
 <script>
 let anim=0,popId,pop,lastP=0,ringTo=0,AC;const $=s=>document.querySelector(s),iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>iso(new Date),
@@ -62,7 +78,7 @@ const dates=()=>`<input type="date" id="date" value="${D}" max="${today()}" aria
 
 function vToday(){const p=ringTo=Math.round(prog(D)*100),h=new Date().getHours(),sl=slept(D),w=avg(last(7).map(slept));
 return `<p class="m">${nice(D)}</p><h1>${h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening'}</h1>${dates()}
-<section class="card arch"><svg viewBox="0 0 120 120" style="max-width:170px"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--card)" stroke-width="9"/><circle cx="60" cy="60" r="50" fill="none" stroke="var(--deep)" stroke-width="9" stroke-linecap="round" pathLength="100" id="ring" style="stroke-dasharray:${lastP} 100;transition:stroke-dasharray .9s ease" transform="rotate(-90 60 60)"/><text x="60" y="69" text-anchor="middle" font-size="26" fill="var(--ink)">${p}%</text></svg><q>I deserve to feel good.</q></section>
+<section class="card arch"><svg viewBox="0 0 120 120" style="max-width:170px"><defs><linearGradient id="rg"><stop offset="0" style="stop-color:var(--a1)"/><stop offset="1" style="stop-color:var(--deep)"/></linearGradient></defs><circle cx="60" cy="60" r="50" fill="none" stroke="var(--card)" stroke-width="9"/><circle cx="60" cy="60" r="50" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" pathLength="100" id="ring" style="stroke-dasharray:${lastP} 100;transition:stroke-dasharray .9s ease" transform="rotate(-90 60 60)"/><text x="60" y="69" text-anchor="middle" font-size="26" fill="var(--ink)">${p}%</text></svg><q>I deserve to feel good.</q></section>
 ${card('Habits',active().map(habit).join('')||'Add a habit in the Habits tab.')}
 ${fold('Sleep · '+hm(sl),`<small>The night before this date. Target: ${S.cfg.bed}–${S.cfg.wake}, ${S.cfg.hours}h. 7-day average: ${hm(w)}.</small>
 <progress style="width:100%" max="${S.cfg.hours}" value="${sl||0}"></progress>${field('s.bed','Went to bed','time')}${field('s.asleep','Fell asleep (roughly)','time')}${field('s.wake','Woke up','time')}${scale('s.e','energy','Morning energy')+scale('s.q','q','Sleep quality')}${field('s.n','Sleep notes','area')}`)}
@@ -95,14 +111,15 @@ const results=()=>Q?Object.keys(S.days).sort().reverse().filter(k=>{const d=S.da
 const vJournal=()=>`<h1>Journal</h1><input id="q" type="search" placeholder="Search notes" value="${esc(Q)}"><div id="res">${results()}</div>${dates()}${card('',J.map(([k,l])=>field('j.'+k,l,'area')).join(''))}<small>Saved automatically, only on this device.</small>`;
 
 const vSet=()=>`<h1>Settings</h1>${card('Sleep target',[['bed','Bedtime','time'],['wake','Wake-up','time'],['hours','Duration, hours','number']].map(([k,l,t])=>`<label>${l}<input type="${t}" data-c="${k}" value="${S.cfg[k]}"></label>`).join(''))}
-${card('Theme',`<select data-c="theme">${[['auto','Match phone'],['light','Light'],['dark','Dark']].map(([v,l])=>`<option value="${v}" ${S.cfg.theme==v?'selected':''}>${l}</option>`).join('')}</select>`)}
+${card('Colour theme',`<div class="sws">${[['burg','Burgundy','#702D42','#D9A6B1'],['rose','Rose','#D9A6B1','#F6F0E9'],['blue','Blue','#B8CBD9','#493B3A'],['taupe','Taupe','#B6A397','#493B3A'],['esp','Espresso','#493B3A','#B6A397'],['dusk','Dusk','#B8CBD9','#702D42']].map(([k,n,a,b])=>`<div><button class="sw ${(S.cfg.pal||'burg')==k?'s':''}" data-a="pal" data-x="${k}" aria-label="${n}" style="background:linear-gradient(135deg,${a},${b})"></button><br><small>${n}</small></div>`).join('')}</div>`)}
+${card('Appearance',`<select data-c="theme">${[['auto','Match phone'],['light','Light'],['dark','Dark']].map(([v,l])=>`<option value="${v}" ${S.cfg.theme==v?'selected':''}>${l}</option>`).join('')}</select>`)}
 ${card('Sound',`<select data-c="snd"><option value="on" ${S.cfg.snd!='off'?'selected':''}>Sounds on</option><option value="off" ${S.cfg.snd=='off'?'selected':''}>Sounds off</option></select><label>Volume<input type="range" data-c="vol" min="0.1" max="1" step="0.05" value="${S.cfg.vol??.4}"></label><button data-a="test">Play a test sound</button><p><small>Sounds only play after you tap. If you hear nothing, check the iPhone silent switch.</small></p>`)}
 ${card('My data',`<button data-a="export">Export JSON</button><p><label>Restore from backup<input type="file" id="imp" accept=".json,application/json"></label></p><button data-a="clear">Clear all data</button>`)}
 ${card('Privacy','Your entries stay in this browser. The app has no accounts, analytics or server for your data. Data isn’t encrypted, and anyone who gets a backup file can read it. Deleting the app or Safari data can erase your entries, so export a backup now and then.')}
 ${card('',`<button data-a="journey">My RESET Journey</button> <button data-a="habits">Edit habits</button>`)}`;
 
-function render(){const t=S.cfg.theme;document.documentElement.className=t=='dark'||t=='auto'&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'';
-$('#v').innerHTML=[vToday,vHabits,vStats,vJournal,vSet][tab]();$('#v').className=anim?'in':'';anim=0;
+function render(){document.documentElement.dataset.p=S.cfg.pal||'burg';const t=S.cfg.theme;document.documentElement.className=t=='dark'||t=='auto'&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'';
+$('#v').innerHTML='<p class="brand">RESET</p>'+[vToday,vHabits,vStats,vJournal,vSet][tab]();$('#v').className=anim?'in':'';anim=0;
 const rg=$('#ring');if(rg){requestAnimationFrame(()=>requestAnimationFrame(()=>{rg.style.strokeDasharray=ringTo+' 100';rg.style.opacity=ringTo?1:0}));lastP=ringTo}
 if(popId){document.querySelector('.tick[data-id="'+popId+'"]')?.classList.add('pop');popId=null}if(pop){$('.arch')?.classList.add('bloom');pop=0}
 $('#n').innerHTML=['☼|Today','✓|Habits','◔|Stats','✎|Journal','⚙︎|Settings'].map((x,i)=>{const[a,b]=x.split('|');return `<button data-a="tab" data-x="${i}" class="${i==tab?'sel':''}"><b>${a}</b>${b}</button>`}).join('')}
@@ -132,7 +149,7 @@ else if(a=='open'){D=x;Q=''}
 else if(a=='journey')return journey();
 else if(a=='phase'){const n=prompt('Phase name',S.phases[x]||'')?.trim();if(n){S.phases[x]=n;save()}return journey()}
 else if(a=='export')return exp();
-else if(a=='test')snd('done');else if(a=='close')$('#d').close();
+else if(a=='pal'){S.cfg.pal=x;save();snd('tick')}else if(a=='test')snd('done');else if(a=='close')$('#d').close();
 else if(a=='clear'){if(!confirm('Permanently delete all data?'))return;S=fresh();save()}
 if(!inSheet||a=='close'||a=='del')render()});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.k)put(t.dataset.k,t.value);if(t.id=='q'){Q=t.value;$('#res').innerHTML=results()}});
