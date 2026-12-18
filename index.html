@@ -1,0 +1,126 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RESET</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RESET"><meta name="theme-color" content="#F7F3EA">
+<style>
+:root{--bg:#F7F3EA;--card:#FFFDF8;--ink:#3D4038;--mute:#77756B;--sage:#8A9E85;--deep:#566B52;--beige:#E8DFD0}
+.dark{--bg:#20231F;--card:#2A2E29;--ink:#EDE8DC;--mute:#A9A89D;--sage:#8A9E85;--deep:#B5C9AF;--beige:#3D4139;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 90px);max-width:520px;margin:auto}
+h1,h2,h3,q,.big{font-family:ui-serif,"New York",Georgia,serif;font-weight:400;margin:0 0 8px}h1{font-size:28px}h2{font-size:21px}
+.card{background:var(--card);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 4px 18px #5b50370f}
+.arch{border-radius:180px 180px 20px 20px;text-align:center;background:var(--beige);padding-top:30px}
+small,.m{color:var(--mute)}.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:8px 0}.grow{flex:1;text-align:left}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--beige);background:var(--card);border-radius:12px;padding:9px 12px;min-height:44px}
+input,textarea,select{width:100%;margin:4px 0 10px}input[type=checkbox]{width:24px;min-height:24px}textarea{min-height:76px}
+.on{background:var(--deep);color:var(--bg);border-color:var(--deep)}.no{background:var(--beige)}
+.tick{width:44px;border-radius:50%;padding:0}.scale{display:flex;gap:6px;margin-bottom:10px}.scale button{flex:1}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--card);padding:6px 4px env(safe-area-inset-bottom);border-top:1px solid var(--beige)}
+nav button{border:0;background:none;font-size:11px;flex:1;max-width:104px;color:var(--mute);padding:4px}nav b{display:block;font-size:20px;font-weight:400}nav .sel{color:var(--deep);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.grid i{aspect-ratio:1;border-radius:7px;background:var(--beige);font:11px/1 sans-serif;font-style:normal;display:grid;place-items:center}
+svg{display:block;margin:auto;width:100%;height:auto}dialog{border:0;border-radius:22px;background:var(--bg);color:var(--ink);width:min(94vw,480px);max-height:85vh;padding:18px}
+</style></head><body><main id="v">Loading…</main><nav id="n"></nav><dialog id="d"></dialog>
+<script>
+const $=s=>document.querySelector(s),iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>iso(new Date),
+add=(k,n)=>{const d=new Date(k+'T12:00');d.setDate(d.getDate()+n);return iso(d)},
+esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
+nice=k=>new Date(k+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+const HAB=['No smoking','No alcohol','Follow my sleep schedule','Regular, nourishing meals','Bed neither hungry nor overfull','Morning daylight','Evening wind-down'];
+const fresh=()=>({app:'RESET',v:1,habits:HAB.map((name,i)=>({id:'h'+i,name,paused:false,from:today()})),days:{},cfg:{bed:'23:00',wake:'08:00',hours:9,theme:'auto'},phases:[]});
+let S,db,tab=0,D=today(),range=7,Q='';
+const idb=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const store=m=>db.transaction('kv',m).objectStore('kv');
+const save=()=>idb(store('readwrite').put(S,'state')).catch(()=>alert('Couldn’t save. Check your free storage.'));
+const day=(k=D)=>S.days[k]||{},get=(o,p)=>p.split('.').reduce((a,x)=>a?.[x],o);
+function put(p,val){let o=S.days[D]??={},a=p.split('.'),l=a.pop();a.forEach(x=>o=o[x]??={});o[l]=val;save()}
+const mins=t=>{const[h,m]=t.split(':');return h*60+ +m};
+const slept=k=>{const s=day(k).s,a=s?.asleep||s?.bed;return a&&s.wake?((mins(s.wake)-mins(a)+1440)%1440)/60:null};
+const hm=h=>h==null?'—':`${Math.floor(Math.round(h*60)/60)}h ${Math.round(h*60)%60}m`;
+const last=n=>[...Array(n)].map((_,i)=>add(D,i-n+1)),avg=a=>{a=a.filter(x=>x!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+const active=()=>S.habits.filter(h=>!h.paused),done=(h,k)=>day(k).h?.[h.id]===1;
+const prog=k=>{const a=active();return a.length?a.filter(h=>done(h,k)).length/a.length:0};
+const rate=(h,n)=>{const a=last(n).filter(k=>k>=h.from||day(k).h?.[h.id]);return a.length?Math.round(a.filter(k=>done(h,k)).length/a.length*100):0};
+const streak=h=>{let k=done(h,D)?D:add(D,-1),n=0;while(done(h,k)){n++;k=add(k,-1)}return n};
+const card=(t,b)=>`<section class="card">${t?`<h2>${t}</h2>`:''}${b}</section>`;
+const field=(p,l,type='text')=>`<label>${l}${type=='area'?`<textarea data-k="${p}">${esc(get(day(),p))}</textarea>`:`<input type="${type}" data-k="${p}" value="${esc(get(day(),p))}">`}</label>`;
+const scale=(p,l)=>`<div>${l}</div><div class="scale">${[1,2,3,4,5].map(i=>`<button data-a="set" data-p="${p}" data-x="${i}" class="${get(day(),p)==i?'on':''}">${i}</button>`).join('')}</div>`;
+const habit=h=>{const x=day().h?.[h.id];return `<div class="row"><button class="tick ${x==1?'on':x==-1?'no':''}" data-a="tick" data-id="${h.id}" aria-label="Done">${x==1?'✓':x==-1?'~':''}</button><button class="grow" data-a="habit" data-id="${h.id}">${esc(h.name)}${h.paused?' <small>(paused)</small>':''}</button></div>`};
+const fold=(t,b)=>`<details class="card" data-f="${t}" ${[...open].some(k=>k.split(' · ')[0]==t.split(' · ')[0])?'open':''}><summary><b>${t}</b></summary>${b}</details>`,open=new Set;
+const dates=()=>`<input type="date" id="date" value="${D}" max="${today()}" aria-label="Date">`;
+
+function vToday(){const p=Math.round(prog(D)*100),h=new Date().getHours(),sl=slept(D),w=avg(last(7).map(slept));
+return `<p class="m">${nice(D)}</p><h1>${h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening'}</h1>${dates()}
+<section class="card arch"><svg viewBox="0 0 120 120" style="max-width:170px"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--card)" stroke-width="9"/><circle cx="60" cy="60" r="50" fill="none" stroke="var(--deep)" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100" opacity="${p?1:0}" transform="rotate(-90 60 60)"/><text x="60" y="69" text-anchor="middle" font-size="26" fill="var(--ink)">${p}%</text></svg><q>I deserve to feel good.</q></section>
+${card('Habits',active().map(habit).join('')||'Add a habit in the Habits tab.')}
+${fold('Sleep · '+hm(sl),`<small>The night before this date. Target: ${S.cfg.bed}–${S.cfg.wake}, ${S.cfg.hours}h. 7-day average: ${hm(w)}.</small>
+<progress style="width:100%" max="${S.cfg.hours}" value="${sl||0}"></progress>${field('s.bed','Went to bed','time')}${field('s.asleep','Fell asleep (roughly)','time')}${field('s.wake','Woke up','time')}${scale('s.e','Morning energy')}${field('s.n','Sleep notes','area')}`)}
+${fold('Mood and energy',scale('m.mood','Mood')+scale('m.energy','Physical energy')+scale('m.stress','Stress')+scale('m.well','General wellbeing')+field('m.note','How I’m feeling','area'))}
+${fold('Nourishment',field('n.b','Breakfast')+field('n.l','Lunch')+field('n.d','Dinner')+field('n.s','Snacks')+field('n.water','Water (optional)')+['enough|Did I eat enough?|Yes|Not quite|Hard to say','eve|At bedtime I was…|Hungry|Comfortably satisfied|Overly full'].map(x=>{const[k,l,...o]=x.split('|');return `<label>${l}<select data-k="n.${k}"><option value="">—</option>${o.map(v=>`<option ${day().n?.[k]==v?'selected':''}>${v}</option>`).join('')}</select></label>`}).join('')+field('n.r','How did food nourish me today?','area'))}
+<button class="grow" style="width:100%" data-a="journey">My RESET Journey</button><p class="m" style="text-align:center">Rest is care too.</p>`}
+
+const vHabits=()=>`<h1>Habits</h1>${dates()}${card('',S.habits.map(habit).join(''))}<button class="on" data-a="new">Add habit</button><p class="m">Tap a name to see its history, edit or pause it.</p>`;
+
+function chart(keys,series,max,target){const x=i=>8+i*(304/(keys.length-1)),y=v=>110-v/max*100;
+return `<svg viewBox="0 0 320 125">${target?`<path d="M0 ${y(target)}H320" stroke="var(--mute)" stroke-dasharray="4"/>`:''}${series.map(([f,c])=>{let pen=false,d='',dots='';keys.forEach((k,i)=>{const v=f(k);if(v==null){pen=false;return}d+=(pen?'L':'M')+x(i)+' '+y(v);dots+=`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${c}"/>`;pen=true});return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2"/>${dots}`}).join('')}<text x="0" y="124" font-size="10" fill="var(--mute)">${keys[0].slice(5)}</text><text x="320" y="124" font-size="10" text-anchor="end" fill="var(--mute)">${D.slice(5)}</text></svg>`}
+
+function vStats(){const k=last(range),all=Object.keys(S.days),nights=all.filter(x=>slept(x)>=S.cfg.hours).length;
+const marks=[[all.length>=1,'First entry: you’ve begun'],[all.length>=7,'Seven days with entries'],[all.length>=14,'Fourteen days of caring for yourself'],[nights>=1,'First night of target sleep']].filter(m=>m[0]);
+return `<h1>Your rhythms</h1><div class="scale">${[7,14,30].map(n=>`<button data-a="range" data-x="${n}" class="${n==range?'on':''}">${n} days</button>`).join('')}</div>
+${card('Habits',S.habits.map(h=>`<div class="row"><span>${esc(h.name)}</span><small>${rate(h,range)}%</small></div>`).join(''))}
+${card('Sleep, hours',`<small>Average: ${hm(avg(k.map(slept)))}. The dashed line is your target.</small>`+chart(k,[[slept,'var(--deep)']],14,S.cfg.hours))}
+${card('When I go to bed',`<small>Difference from ${S.cfg.bed}. The middle means on time, higher means later (±3h).</small>`+chart(k,[[d=>{const b=day(d).s?.bed;if(!b)return null;const x=(mins(b)-mins(S.cfg.bed)+2160)%1440-720;return Math.max(0,Math.min(6,3+x/60))},'var(--sage)']],6,3))}
+${card('Mood and energy',[['mood','Mood','#8A9E85'],['energy','Energy','#C19A5B'],['stress','Stress','#A9797A'],['well','Wellbeing','#718BA0']].map(([f,l,c])=>`<small><span style="color:${c}">●</span> ${l}</small>`+chart(k,[[d=>day(d).m?.[f]??null,c]],5)).join(''))}
+${card('Calendar, 35 days',`<div class="grid">${last(35).map(d=>`<i title="${d}" style="background:color-mix(in srgb,var(--sage) ${prog(d)*100}%,var(--beige))">${+d.slice(8)}</i>`).join('')}</div>`)}
+${card('Gentle milestones',marks.map(m=>`<p>${m[1]}</p>`).join('')||'They’ll appear after your first entry.')}`}
+
+const J=[['free','Free writing'],['good','What went well today?'],['hard','What was difficult?'],['need','What did my body need today?'],['thanks','What am I grateful for?'],['tmr','Notes for tomorrow']];
+const results=()=>Q?Object.keys(S.days).sort().reverse().filter(k=>{const d=S.days[k];return JSON.stringify([d.j,d.hn,d.s?.n,d.m?.note,d.n]).toLowerCase().includes(Q.toLowerCase())}).map(k=>`<button style="width:100%" data-a="open" data-x="${k}">${nice(k)}</button>`).join('')||'<p>Nothing found.</p>':'';
+const vJournal=()=>`<h1>Journal</h1><input id="q" type="search" placeholder="Search notes" value="${esc(Q)}"><div id="res">${results()}</div>${dates()}${card('',J.map(([k,l])=>field('j.'+k,l,'area')).join(''))}<small>Saved automatically, only on this device.</small>`;
+
+const vSet=()=>`<h1>Settings</h1>${card('Sleep target',[['bed','Bedtime','time'],['wake','Wake-up','time'],['hours','Duration, hours','number']].map(([k,l,t])=>`<label>${l}<input type="${t}" data-c="${k}" value="${S.cfg[k]}"></label>`).join(''))}
+${card('Theme',`<select data-c="theme">${[['auto','Match phone'],['light','Light'],['dark','Dark']].map(([v,l])=>`<option value="${v}" ${S.cfg.theme==v?'selected':''}>${l}</option>`).join('')}</select>`)}
+${card('My data',`<button data-a="export">Export JSON</button><p><label>Restore from backup<input type="file" id="imp" accept=".json,application/json"></label></p><button data-a="clear">Clear all data</button>`)}
+${card('Privacy','Your entries stay in this browser. The app has no accounts, analytics or server for your data. Data isn’t encrypted, and anyone who gets a backup file can read it. Deleting the app or Safari data can erase your entries, so export a backup now and then.')}
+${card('',`<button data-a="journey">My RESET Journey</button> <button data-a="habits">Edit habits</button>`)}`;
+
+function render(){const t=S.cfg.theme;document.documentElement.className=t=='dark'||t=='auto'&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'';
+$('#v').innerHTML=[vToday,vHabits,vStats,vJournal,vSet][tab]();
+$('#n').innerHTML=['☼|Today','✓|Habits','◔|Stats','✎|Journal','⚙︎|Settings'].map((x,i)=>{const[a,b]=x.split('|');return `<button data-a="tab" data-x="${i}" class="${i==tab?'sel':''}"><b>${a}</b>${b}</button>`}).join('')}
+const sheet=h=>{$('#d').innerHTML=h+'<p><button data-a="close">Close</button></p>';$('#d').open||$('#d').showModal()};
+function habitSheet(id){const h=S.habits.find(x=>x.id==id),first=D.slice(0,8)+'01',pad=(new Date(first+'T12:00').getDay()+6)%7,n=new Date(+D.slice(0,4),+D.slice(5,7),0).getDate();
+sheet(`<h2>${esc(h.name)}</h2><p>7 days: ${rate(h,7)}% · 30 days: ${rate(h,30)}% · streak: ${streak(h)}</p><div class="grid">${'<span></span>'.repeat(pad)}${[...Array(n)].map((_,i)=>{const v=day(add(first,i)).h?.[id];return `<i class="${v==1?'on':''}">${v==-1?'~':i+1}</i>`}).join('')}</div>
+<p><button data-a="lapse" data-id="${id}">Honestly, not this day</button></p><small>It’s just information, not a failure.</small>${field('hn.'+id,'Note for '+D,'area')}
+<label>Name<input id="name" value="${esc(h.name)}"></label><button data-a="rename" data-id="${id}">Save name</button> <button data-a="pause" data-id="${id}">${h.paused?'Resume':'Pause'}</button> <button data-a="del" data-id="${id}">Delete</button>`)}
+const journey=()=>sheet(`<h2>Phase 01: Back to basics</h2><small>18–31 December 2026</small><ul>${['A consistent sleep routine','9 hours of sleep','Stop smoking completely','A break from alcohol','Better basic nutrition','A gentle evening routine'].map(x=>`<li>${x}</li>`).join('')}</ul>
+<section class="card arch"><h3>My promise</h3><p>I am not trying to change my entire life in two weeks.</p><p>I am giving myself permission to rest, nourish my body, stop habits that harm me, and return to simple healthy routines.</p><p>I will not punish myself for imperfect days.</p><p>I do not have to be perfect. My goal is not to become more productive. My goal is to feel good in my own body again.</p><q>I deserve to feel good.</q></section>
+${S.phases.map((p,i)=>`<div class="row"><span>🔒 Phase 0${i+2}: ${esc(p)} <small>upcoming</small></span><button data-a="phase" data-x="${i}">Edit</button></div>`).join('')}<button data-a="phase" data-x="${S.phases.length}">Add a future phase</button>`);
+
+async function exp(){const f=new File([JSON.stringify(S,null,2)],`reset-${today()}.json`,{type:'application/json'});
+if(navigator.canShare?.({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});
+const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,id,x,p}=b.dataset,h=S.habits.find(q=>q.id==id),inSheet=b.closest('dialog');
+if(a=='tab'){tab=+x;scrollTo(0,0)}else if(a=='habits'){tab=1}else if(a=='range')range=+x;
+else if(a=='set')put(p,get(day(),p)==x?null:+x);
+else if(a=='tick')put('h.'+id,day().h?.[id]==1?0:1);
+else if(a=='lapse'){put('h.'+id,-1);habitSheet(id)}
+else if(a=='habit')return habitSheet(id);
+else if(a=='new'){const n=prompt('Name of the new habit')?.trim();if(n){S.habits.push({id:'h'+Date.now(),name:n,paused:false,from:today()});save()}}
+else if(a=='rename'){const n=$('#name').value.trim();if(n){h.name=n;save();habitSheet(id)}}
+else if(a=='pause'){h.paused=!h.paused;save();habitSheet(id)}
+else if(a=='del'){if(!confirm('Delete this habit?'))return;S.habits=S.habits.filter(q=>q!=h);save();$('#d').close()}
+else if(a=='open'){D=x;Q=''}
+else if(a=='journey')return journey();
+else if(a=='phase'){const n=prompt('Phase name',S.phases[x]||'')?.trim();if(n){S.phases[x]=n;save()}return journey()}
+else if(a=='export')return exp();
+else if(a=='close')$('#d').close();
+else if(a=='clear'){if(!confirm('Permanently delete all data?'))return;S=fresh();save()}
+if(!inSheet||a=='close'||a=='del')render()});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.k)put(t.dataset.k,t.value);if(t.id=='q'){Q=t.value;$('#res').innerHTML=results()}});
+document.addEventListener('change',async e=>{const t=e.target;
+if(t.id=='date'&&t.value){D=t.value;render()}
+if(t.dataset.c&&t.value){S.cfg[t.dataset.c]=t.type=='number'?Math.min(14,Math.max(1,+t.value)):t.value;save();render()}
+if(t.dataset.k?.startsWith('s.')&&t.type=='time'){const f=t.closest('details');if(f){f.querySelector('b').textContent='Sleep · '+hm(slept(D));f.querySelector('progress').value=slept(D)||0}}
+if(t.id=='imp'){try{const x=JSON.parse(await t.files[0].text());if(x.app!='RESET'||!Array.isArray(x.habits)||!x.days||!x.cfg||!x.habits.every(h=>/^h\d+$/.test(h.id)))throw 0;
+if(confirm('Replace current data with this backup?')){const f=fresh();S={...f,...x,cfg:{bed:/^\d\d:\d\d$/.test(x.cfg.bed)?x.cfg.bed:f.cfg.bed,wake:/^\d\d:\d\d$/.test(x.cfg.wake)?x.cfg.wake:f.cfg.wake,hours:+x.cfg.hours||9,theme:['light','dark'].includes(x.cfg.theme)?x.cfg.theme:'auto'}};await save();render()}}catch{alert('This doesn’t look like a RESET backup.')}}});
+document.addEventListener('toggle',e=>{const f=e.target.dataset?.f?.split(' · ')[0];if(!f)return;for(const k of open)if(k.startsWith(f))open.delete(k);if(e.target.open)open.add(e.target.dataset.f)},true);
+(async()=>{try{const r=indexedDB.open('reset',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');db=await idb(r);S=await idb(store('readonly').get('state'));if(!S){S=fresh();await save()}render();navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js')}catch(e){$('#v').textContent='Couldn’t open storage. Turn off private browsing and try again.'}})();
+</script></body></html>
